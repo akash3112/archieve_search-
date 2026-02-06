@@ -1,0 +1,146 @@
+/* Batman Code Theme */
+@import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;600&family=Roboto+Mono:wght@400;700&display=swap');
+
+:root {
+    --bg-color: #050505;
+    --card-bg: #111111;
+    --text-color: #a0a0a0;
+    --accent-color: #d4af37; /* Gold/Bronze */
+    --accent-hover: #f1c40f; /* Brighter Yellow */
+    --border-color: #333;
+    --bat-black: #000;
+}
+
+body {
+    font-family: 'Roboto Mono', monospace;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-image: 
+        radial-gradient(circle at 50% 50%, #1a1a1a 0%, #050505 100%);
+}
+
+.container {
+    width: 100%;
+    max-width: 600px;
+    background: var(--card-bg);
+    padding: 40px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+    border-radius: 4px; /* Industrial look, slightly rounded */
+    border-top: 3px solid var(--accent-color);
+    position: relative;
+}
+
+/* Batman Logo / Header Styling */
+h1 {
+    font-family: 'Teko', sans-serif;
+    color: var(--accent-color);
+    text-transform: uppercase;
+    font-size: 3rem;
+    margin: 0 0 20px 0;
+    letter-spacing: 2px;
+    text-align: center;
+    text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+}
+
+p {
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 0.9rem;
+}
+
+/* Form Elements */
+input[type="text"], input[type="password"] {
+    width: 100%;
+    padding: 15px;
+    margin-bottom: 20px;
+    background: var(--bat-black);
+    border: 1px solid var(--border-color);
+    color: #fff;
+    font-family: 'Roboto Mono', monospace;
+    box-sizing: border-box;
+    transition: border-color 0.3s;
+}
+
+input[type="text"]:focus, input[type="password"]:focus {
+    border-color: var(--accent-color);
+    outline: none;
+    box-shadow: 0 0 5px rgba(212, 175, 55, 0.5);
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent-color);
+    color: var(--bat-black);
+    border: none;
+    font-family: 'Teko', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.3s, transform 0.1s;
+    letter-spacing: 1px;
+}
+
+button:hover {
+    background: var(--accent-hover);
+    box-shadow: 0 0 15px rgba(241, 196, 15, 0.4);
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+/* Links */
+.links {
+    margin-top: 30px;
+    text-align: center;
+    border-top: 1px solid #222;
+    padding-top: 20px;
+}
+
+a {
+    color: #555;
+    text-decoration: none;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: color 0.3s;
+}
+
+a:hover {
+    color: var(--accent-color);
+}
+
+/* Search Results List */
+ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 20px;
+}
+
+li {
+    background: #0f0f0f;
+    border-left: 2px solid var(--accent-color);
+    padding: 10px 15px;
+    margin-bottom: 10px;
+    color: #fff;
+}
+
+/* Glitch effect or tech vibe for headers */
+.tech-header::before {
+    content: "[SECURE_CONNECTION_ESTABLISHED]";
+    display: block;
+    font-size: 0.6rem;
+    color: #333;
+    margin-bottom: 5px;
+    letter-spacing: 3px;
+    text-align: center;
+}

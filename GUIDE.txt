@@ -1,0 +1,98 @@
+# Wayne Enterprises Secure Search - CTF Challenge Guide
+
+## 1. Project Overview
+**Mission**: Infiltrate the Wayne Enterprises internal search database and recover the classified "Flag".
+
+**Scenario**: 
+You have access to a public Search Application. There is an **Admin Bot** that simulates a privileged employee. This Admin is logged in and has access to secrets (including the Flag) that you do not.
+
+**The Goal**: 
+Exfiltrate the flag `npflag{...}` by tricking the Admin Bot into searching for it and leaking the result to you.
+
+---
+
+## 2. System Architecture
+
+### The Application (`app.js`)
+- **Host**: `http://localhost:3000`
+- **Search Endpoint**: `/search?q=<query>`
+  - Searches an encrypted SQLite database.
+  - **Behavior**: 
+    - If a match is found: Returns a **Large Response** (~1.3MB of HTML comments).
+    - If no match: Returns a **Small Response** (~500 bytes).
+- **Authentication**: Uses a cookie `auth_token`.
+  - The cookie is set with `SameSite: 'Lax'` and `httpOnly: true`.
+
+### The Admin Bot (`bot.js`)
+- A Puppeteer script that simulates the victim.
+- Logs in as Admin (sets the auth cookie).
+- Visits any URL you provide via `/visit?url=<YOUR_EXPLOIT_URL>`.
+
+---
+
+## 3. Vulnerability: XS-Leak (Cross-Site Leak)
+
+Even though you cannot read the content of the Admin's search results (due to the **Same-Origin Policy**), you can *infer* the result based on the application's behavior.
+
+This is a **Side-Channel Attack** (specifically an XS-Leak).
+
+**The Oracle**:
+The application acts as an oracle that answers "Yes" or "No" to your query:
+- **YES (Match Found)** = Server takes longer to respond / sends more data.
+- **NO (No Match)** = Server responds quickly / sends little data.
+
+---
+
+## 4. Exploit Concepts & Ideas
+
+### The Challenge: `SameSite: Lax`
+Because the cookie controls are set to `Lax`:
+- You **CANNOT** use `<iframe src="...">` or `fetch(...)` to perform the search as the Admin. The browser will NOT send the cookies for these cross-site subrequests.
+- You **MUST** use a **Top-Level Navigation** to send cookies.
+  - Example: `window.open('http://localhost:3000/search?q=...')` or `location.href = ...`.
+
+### Attack Vector: Network Timing / Connection Blocking
+Since you must open a new window/tab, you theoretically lose control. However, you can measure **how long** that window takes to load or how it affects the browser's resources.
+
+#### Idea 1: Network Timing
+1. Your exploit page opens a window to: `http://localhost:3000/search?q=npflag{a`
+2. If the query is correct, the server sends 1.3MB of data. This takes measurable time to download and parse.
+3. If the query is wrong, it returns instantly.
+4. **Measurement**: Use `window.open`, wait a fixed amount of time (e.g., 50ms), and then try to navigate that window to a second URL on *your* server.
+   - If the large page was still loading, the navigation might be queued or delayed.
+   - Alternatively, use the **connection pool**. Browsers limit concurrent connections (e.g., 6) per server. If you flood the connection pool with "heavy" searches, a subsequent "light" check (like an image load) will be blocked until a slot opens.
+
+#### Idea 2: Cache Probing (Advanced)
+(Less likely here due to dynamic search, but concept is valid)
+1. Force the bot to load the search result.
+2. If it was large, maybe it evicted something else from the cache?
+
+---
+
+## 5. Walkthrough / Hints
+
+**Step-by-Step Attack Plan**:
+
+1. **Setup Your Receiver**: 
+   You need a way to see what the bot is doing. since you are on `localhost` for this CTF, you can just use `console.log` on the bot's terminal helper, or spin up a simple 2nd HTTP server to receive "pings" (e.g., `http://localhost:8080/log?char=a&result=success`).
+
+2. **Develop the Exploit Payload**:
+   Write an HTML file (`exploit.html`) that:
+   - Takes a character to test (e.g., "a").
+   - Opens a window to the search URL: `http://localhost:3000/search?q=npflag{a`.
+   - Uses a timer/race condition to detect if the load is "slow" (hit) or "fast" (miss).
+   - Reports the result back to you.
+
+3. **Deploy & trigger**:
+   - Host your `exploit.html` (e.g., `python -m http.server 8000`).
+   - Trigger the bot: `http://localhost:3000/visit?url=http://localhost:8000/exploit.html`.
+
+4. **Brute Force**:
+   - The flag starts with `npflag{`.
+   - Try `npflag{a`, `npflag{b`, ...
+   - When you get a "slow" response (Hit), you know that character is correct.
+   - Append it and move to the next character.
+
+**Critical Hint**: 
+Since the "Yes" response is ~1.3MB, it will significantly delay the `window.onload` event or block the network thread compared to the "No" response. Focus on distinguishing that timing difference!
+
